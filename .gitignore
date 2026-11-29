@@ -1,0 +1,29 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Loom / run directory
+run/
+.fabric/
+remappedSrc/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+out/
+*.launch
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Mod output when testing from the repo root
+.entityripper/
