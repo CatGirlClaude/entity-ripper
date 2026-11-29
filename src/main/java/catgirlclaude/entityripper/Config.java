@@ -60,6 +60,7 @@ public final class Config {
     public static List<String> excluded() { return List.copyOf(data.excludedEntityTypes); }
 
     public static boolean exclude(String id) {
+        if (id == null || id.trim().isEmpty()) return false;
         id = normalize(id);
         if (data.excludedEntityTypes.contains(id)) return false;
         data.excludedEntityTypes.add(id);

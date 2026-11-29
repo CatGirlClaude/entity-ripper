@@ -7,28 +7,24 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-// NOTE: if this import fails, Fabric API may have renamed it to "ClientCommands" — see README.
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 public class EntityRipperClient implements ClientModInitializer {
 
-    private static final SuggestionProvider<FabricClientCommandSource> ENTITY_TYPES = (ctx, builder) -> {
-        BuiltInRegistries.ENTITY_TYPE.keySet().forEach(id -> builder.suggest(id.toString()));
-        return builder.buildFuture();
-    };
+    private static final SuggestionProvider<FabricClientCommandSource> ENTITY_TYPES = (ctx, builder) ->
+        SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder);
 
-    private static final SuggestionProvider<FabricClientCommandSource> EXCLUDED = (ctx, builder) -> {
-        Config.excluded().forEach(builder::suggest);
-        return builder.buildFuture();
-    };
+    private static final SuggestionProvider<FabricClientCommandSource> EXCLUDED = (ctx, builder) ->
+        SharedSuggestionProvider.suggest(Config.excluded(), builder);
 
     @Override
     public void onInitializeClient() {
@@ -56,6 +52,10 @@ public class EntityRipperClient implements ClientModInitializer {
                 .then(argument("intervalSeconds", IntegerArgumentType.integer(1, 3600))
                     .executes(ctx -> startSession(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "intervalSeconds")))))
             .then(literal("stop").executes(ctx -> {
+                if (!Recorder.isActive()) {
+                    msg(ctx.getSource(), "Not currently recording.");
+                    return 1;
+                }
                 Recorder.stop();
                 msg(ctx.getSource(), "Stopped. " + Recorder.captures() + " snapshot(s) saved.");
                 return 1;

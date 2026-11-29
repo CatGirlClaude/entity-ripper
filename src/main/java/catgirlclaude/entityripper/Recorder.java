@@ -39,8 +39,14 @@ public final class Recorder {
     public static Path root() { return FabricLoader.getInstance().getGameDir().resolve(".entityripper"); }
 
     public static void start(int intervalSeconds) throws Exception {
+        if (active) writeIndex();
         String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-        sessionDir = root().resolve("session_" + ts);
+        Path candidate = root().resolve("session_" + ts);
+        int suffix = 1;
+        while (Files.exists(candidate)) {
+            candidate = root().resolve("session_" + ts + "_" + suffix++);
+        }
+        sessionDir = candidate;
         Files.createDirectories(sessionDir);
         captures = 0;
         tickCounter = 0;
@@ -69,8 +75,8 @@ public final class Recorder {
     public static String snapshot(Minecraft mc) throws Exception {
         ClientLevel level = mc.level;
         if (level == null) throw new IllegalStateException("Not in a world.");
-        if (sessionDir == null || !active) {
-            if (!active && sessionDir == null) start(0);
+        if (!active || sessionDir == null) {
+            start(0);
         }
         Files.createDirectories(sessionDir);
 
@@ -128,11 +134,7 @@ public final class Recorder {
     }
 
     private static String dimension(ClientLevel level) {
-        // ResourceKey#toString looks like "ResourceKey[minecraft:dimension / minecraft:overworld]"
-        String s = level.dimension().toString();
-        int slash = s.lastIndexOf("/ ");
-        int end = s.lastIndexOf(']');
-        return (slash >= 0 && end > slash) ? s.substring(slash + 2, end) : s;
+        return level.dimension().identifier().toString();
     }
 
     private static String itemId(ItemStack stack) {
@@ -176,7 +178,7 @@ public final class Recorder {
         o.addProperty("ticksExisted", e.tickCount);
 
         JsonArray tags = new JsonArray();
-        e.getTags().forEach(tags::add);
+        e.entityTags().forEach(tags::add);
         o.add("tags", tags);
 
         if (e.getVehicle() != null) o.addProperty("vehicle", e.getVehicle().getUUID().toString());

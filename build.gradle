@@ -1,24 +1,46 @@
 plugins {
-    // 26.1 is unobfuscated, so the non-remapping Loom plugin is used.
+    // 26.1+ is unobfuscated, so the non-remapping Loom plugin is used.
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
-version = "${project.mod_version}+mc${project.minecraft_version}"
+def targetProps = new Properties()
+if (project.hasProperty("mc")) {
+    def propsFile = file("versions/${project.property('mc')}.properties")
+    if (!propsFile.exists()) {
+        throw new GradleException("Unknown Minecraft target '${project.property('mc')}'. Expected ${propsFile}")
+    }
+    propsFile.withInputStream { targetProps.load(it) }
+}
+
+def mcVersion = targetProps.getProperty("minecraft_version", project.minecraft_version)
+def mcDependency = targetProps.getProperty("minecraft_dependency", project.minecraft_dependency)
+def loaderVersion = targetProps.getProperty("loader_version", project.loader_version)
+def fabricApiVersion = targetProps.getProperty("fabric_api_version", project.fabric_api_version)
+
+version = "${project.mod_version}+mc${mcVersion}"
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 
 repositories { }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    minecraft "com.mojang:minecraft:${mcVersion}"
+    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 }
 
 processResources {
     inputs.property "version", project.version
-    filesMatching("fabric.mod.json") { expand "version": project.version }
+    inputs.property "minecraft_dependency", mcDependency
+    inputs.property "loader_version", loaderVersion
+    filesMatching("fabric.mod.json") {
+        expand(
+            "version": project.version,
+            "minecraft_dependency": mcDependency,
+            "loader_version": loaderVersion
+        )
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 25 }

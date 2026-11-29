@@ -1,4 +1,4 @@
-# Entity Ripper (Minecraft 26.1, Fabric, client-side)
+# Entity Ripper (Minecraft 26.1 / 26.2, Fabric, client-side)
 
 Records structured JSON about every entity the client currently knows about, with an exclude list for entity types.
 
@@ -29,17 +29,17 @@ It is client-side, so it only sees entities in your loaded/tracked range (render
 whatever the server sends). Entities in unloaded chunks cannot be recorded this way.
 
 ## Build
-Java 25: `./gradlew build` -> `build/libs/`.
-Set `fabric_api_version` / `loom_version` in `gradle.properties` from https://fabricmc.net/develop.
+Requires Java 25. Outputs go to `build/libs/`:
 
-## If it doesn't compile on your exact 26.1.x
-- `ClientCommandManager` may be named `ClientCommands` in newer Fabric API — change the three imports in `EntityRipperClient`.
-- NBT export (`TagValueOutput` / `saveWithoutId` in `Recorder`) is wrapped in try/catch; if names moved, set `/entityripper nbt false` after commenting that block out.
+- **Minecraft 26.2 (default):** `./gradlew build` (or `./gradlew build -Pmc=26.2`)
+- **Minecraft 26.1.x:** `./gradlew build -Pmc=26.1`
+
+Target versions are configured in `gradle.properties` and `versions/`.
 
 ## Project layout
 - Java package: `catgirlclaude.entityripper`
 - Mod id: `entityripper`
-- CI: `.github/workflows/build.yml` builds on every push and uploads the jar as an artifact.
+- CI: `.github/workflows/build.yml` builds both `26.1` and `26.2` on every push and uploads the jars as artifacts.
 
 ## License
 MIT — see [LICENSE](LICENSE).
